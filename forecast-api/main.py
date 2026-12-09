@@ -9,17 +9,15 @@ from supabase import create_client, Client
 
 app = FastAPI()
 
-# Allow your React app to talk to this API
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], # In production, replace with your actual Vercel URL
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# ... [CORS setup] ...
 
-# 👇 SECURELY PULLING FROM ENVIRONMENT VARIABLES
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+# 👇 SECURELY PULLING AND CLEANING ENVIRONMENT VARIABLES
+raw_url = os.environ.get("SUPABASE_URL", "")
+raw_key = os.environ.get("SUPABASE_KEY", "")
+
+# .strip() removes any accidental spaces or newlines at the start/end
+SUPABASE_URL = raw_url.strip()
+SUPABASE_KEY = raw_key.strip()
 
 if not SUPABASE_URL or not SUPABASE_KEY:
     raise ValueError("Missing SUPABASE_URL or SUPABASE_KEY environment variables")
