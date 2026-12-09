@@ -16,12 +16,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 👇 SECURELY PULLING AND CLEANING ENVIRONMENT VARIABLES
-raw_url = os.environ.get("SUPABASE_URL", "")
-raw_key = os.environ.get("SUPABASE_KEY", "")
-
-SUPABASE_URL = raw_url.strip()
-SUPABASE_KEY = raw_key.strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 
 if not SUPABASE_URL or not SUPABASE_KEY:
     raise ValueError("Missing SUPABASE_URL or SUPABASE_KEY environment variables")
@@ -29,15 +25,14 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 @app.get("/api/forecast")
 def get_forecast():
     try:
-        # 1. Fetch data using httpx (bypasses supabase-py bug)
-        # We force the URL to be clean and use the apikey header only
         url = f"{SUPABASE_URL}/rest/v1/orders?select=created_at,total"
         
-        # 👇 We use httpx.Headers to avoid the latin-1 encoding crash
+        # 👇 FORCE UTF-8 ENCODING
+        # We explicitly pass encoding="utf-8" to httpx.Headers
         headers = httpx.Headers({
             "apikey": SUPABASE_KEY,
             "Accept": "application/json"
-        })
+        }, encoding="utf-8")
         
         with httpx.Client() as client:
             response = client.get(url, headers=headers)
@@ -50,7 +45,6 @@ def get_forecast():
         if len(data) < 30:
             raise HTTPException(status_code=400, detail="Not enough data to forecast yet (need at least 30 orders).")
 
-        # 2. Process data
         df = pd.DataFrame(data)
         df['created_at'] = pd.to_datetime(df['created_at'], errors='coerce')
         df['total'] = pd.to_numeric(df['total'], errors='coerce').fillna(0)
@@ -60,7 +54,6 @@ def get_forecast():
         
         daily_sales = df['total'].resample('D').sum().fillna(0) 
 
-        # 3. Train Model
         model = sm.tsa.statespace.SARIMAX(
             daily_sales, 
             order=(1, 1, 1), 
@@ -68,11 +61,9 @@ def get_forecast():
         )
         results = model.fit(disp=False)
 
-        # 4. Forecast
         forecast = results.get_forecast(steps=7)
         forecast_df = forecast.summary_frame()
 
-        # 5. Format Output
         output = {
             "dates": [str(d) for d in forecast_df.index.strftime('%Y-%m-%d').tolist()],
             "predicted_revenue": [round(float(x), 2) for x in forecast_df['mean'].tolist()],
