@@ -27,10 +27,9 @@ export default function FloatingChatbot() {
     setIsLoading(true);
 
     try {
-      // 👇 SECURELY PULLING FROM .env
       const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY; 
 
-      // 1. Fetch live menu from Supabase (Increased limit to 150)
+      // 1. Fetch live menu from Supabase
       const { data: menuItems } = await supabase
         .from("menu_items")
         .select("name, category, price, description")
@@ -43,15 +42,21 @@ export default function FloatingChatbot() {
         });
       }
 
-      // 2. Build the system prompt
+      // 2. Build the system prompt with LOCATION & CONTACT INFO
       const systemPrompt = `You are the AI assistant for Pukot Seafood Restaurant.
 Answer the user's question using ONLY the facts provided below.
 If the answer is not in the facts, politely say: "I'm sorry, I don't have that information. Please contact the restaurant."
 
 <restaurant_facts>
-- Opening Hours: 10:00 AM to 9:00 PM daily.
-- Downpayment Policy: Dine-in is free unless 5+ pax or peak hour (11AM-1PM, 6PM-8PM), which requires 20%. Catering requires 50%.
+- Restaurant Name: Pukot Seafood Restaurant
+- Location: [Eusebio Compound, National Highway, Brgy. 2, San Carlos City, Negros Occidental, Philippines] 
+- Contact Number: 09952962695
+- Email: pukotseafood@gmail.com
+- Opening Hours: 10:00 AM to 10:00 PM daily.
+- How to get there: Located near the transport terminal of San Carlos City
+- Downpayment Policy: Dine-in requires 20% downpayment. Catering requires 50%.
 - Catering Packages: Boodle sa Bangka (15-20 pax) and Pukot Cruise Ship (20-30 pax).
+- Started Business: October 23, 2022
 ${menuContext}
 </restaurant_facts>`;
 
@@ -65,7 +70,7 @@ ${menuContext}
         { role: "user", content: userMessage }
       ];
 
-      // 3. Send to Groq using the free model
+      // 3. Send to Groq
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -141,7 +146,7 @@ ${menuContext}
           </div>
 
           <form className="chat-input-area" onSubmit={handleSend}>
-            <input className="chat-input" placeholder="Ask about our menu..." value={input} onChange={(e) => setInput(e.target.value)} disabled={isLoading} />
+            <input className="chat-input" placeholder="Ask about our menu or location..." value={input} onChange={(e) => setInput(e.target.value)} disabled={isLoading} />
             <button type="submit" className="chat-send" disabled={!input.trim() || isLoading}><Icon.Send /></button>
           </form>
         </div>

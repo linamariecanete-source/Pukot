@@ -75,7 +75,6 @@ const navItems = [
   { to: "/customer/menu",        icon: <Icon.Menu size={20} />,    label: "Menu & Order" },
   { to: "/customer/orderstatus", icon: <Icon.Status size={20} />,  label: "Order Status" },
   { to: "/customer/history",     icon: <Icon.History size={20} />, label: "History" },
-
 ];
 
 export default function CustomerSidebar() {
@@ -235,7 +234,6 @@ export default function CustomerSidebar() {
             )}
           </div>
           
-          {/* Always visible on expanded, hidden on collapsed */}
           {!isCollapsed && (
             <button 
               className="logout-btn"
@@ -276,7 +274,7 @@ export default function CustomerSidebar() {
           ))}
         </nav>
 
-        {/* Collapsed Logout Button (Only visible when sidebar is minimized) */}
+        {/* Collapsed Logout Button */}
         {isCollapsed && (
            <div style={{ padding: "16px 12px", borderTop: "1px solid #1C1917", display: "flex", justifyContent: "center" }}>
              <button 
@@ -324,15 +322,19 @@ export default function CustomerSidebar() {
 
 const S = {
   sidebar: {
-    minHeight: "100vh",
+    // 👇 ADDED: Sticky positioning
+    position: "sticky",
+    top: 0,
+    height: "100vh",
+    
     background: "#0C0A09",
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
     borderRight: "1px solid #1C1917",
     fontFamily: "'Inter', sans-serif",
-    position: "relative",
     transition: "width 0.3s ease",
+    overflowY: "auto", // Ensures the sidebar itself can scroll if content is too tall
   },
 
   brandWrap: {

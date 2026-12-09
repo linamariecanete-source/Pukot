@@ -1,8 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabaseClient";
 
-// ✅ FIXED: Removed getStoredUser() helper - 'user' was declared but never used
-
 const RESERVATION_TYPES = [
   {
     id: "Dine-in",
@@ -25,10 +23,8 @@ const GCASH_QR_IMAGE = "/gcash-qr.png";
 
 // ── Tiered downpayment policy ──
 const DOWNPAYMENT_RATES = {
-  DineInSmall: 0,
-  DineInLarge: 0.20,
-  DineInPeak: 0.20,
   Catering: 0.50,
+  Standard: 0.20, 
 };
 
 const MAX_PAX = 500;
@@ -98,94 +94,80 @@ function getRecommendedBundles(menuItems, pax) {
 // ── Icons ─────────────────────────────────────────────────────────────
 const Icon = {
   Calendar: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
       <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
     </svg>
   ),
   Clock: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
     </svg>
   ),
   Users: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
       <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
     </svg>
   ),
   Check: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="20 6 9 17 4 12"/>
     </svg>
   ),
   Alert: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
       <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
     </svg>
   ),
   Cart: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
     </svg>
   ),
   MapPin: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
     </svg>
   ),
   Flame: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
     </svg>
   ),
   Search: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
     </svg>
   ),
   Zoom: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
       <line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
     </svg>
   ),
   Close: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
     </svg>
   ),
   Lock: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="11" width="18" height="11" rx="2"/>
       <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
     </svg>
   ),
   Upload: (p) => (
-    <svg width={p?.size || 28} height={p?.size || 28} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 28} height={p?.size || 28} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
       <polyline points="17 8 12 3 7 8"/>
       <line x1="12" y1="3" x2="12" y2="15"/>
     </svg>
   ),
   Sparkle: (p) => (
-    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={p?.size || 16} height={p?.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 16.8 5.7 21.4 8 14 2 9.4h7.6z"/>
     </svg>
   ),
@@ -294,8 +276,6 @@ function StepIndicator({ step, requiresDownpayment }) {
 // Main Component
 // ═══════════════════════════════════════════════════════════════════════
 export default function CustomerReservation() {
-  // ✅ FIXED: Removed unused 'const user = getStoredUser();'
-
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1);
   const [reservationType, setReservationType] = useState("Dine-in");
@@ -327,23 +307,11 @@ export default function CustomerReservation() {
         reason: "Catering bookings require a 50% downpayment.",
       };
     }
-    if (peakWarning) {
-      return {
-        rate: DOWNPAYMENT_RATES.DineInPeak,
-        reason: "Peak-hour bookings require a 20% downpayment.",
-      };
-    }
-    if (form.guests >= 5) {
-      return {
-        rate: DOWNPAYMENT_RATES.DineInLarge,
-        reason: "Large parties (5+ pax) require a 20% downpayment.",
-      };
-    }
     return {
-      rate: 0,
-      reason: "No downpayment required for small dine-in bookings.",
+      rate: DOWNPAYMENT_RATES.Standard,
+      reason: "All Dine-in bookings require a 20% downpayment to secure your table and food.",
     };
-  }, [reservationType, peakWarning, form.guests]);
+  }, [reservationType]);
 
   const requiresDownpayment = downpaymentInfo.rate > 0;
   const totalSteps = requiresDownpayment ? 4 : 3;
@@ -509,9 +477,7 @@ export default function CustomerReservation() {
     setPaymentProofPreview(null);
   };
 
-  // ── Submission — uses REAL Supabase auth UUID for RLS ──
   const handleSubmit = async () => {
-    // Fetch the real Supabase auth user
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const authUser = sessionData?.session?.user;
 
@@ -550,7 +516,6 @@ export default function CustomerReservation() {
       }
     }
 
-    // ✅ FIXED: Added kitchen_station here so it gets saved in the JSON
     const cartPayload = cartArray.map(i => ({
       id: i.id, name: i.name, qty: i.qty,
       price: Number(i.price || 0),
@@ -740,38 +705,12 @@ export default function CustomerReservation() {
                 </p>
               </div>
 
-              {form.date && form.time && (
-                <div style={{
-                  ...styles.policyBox,
-                  background: requiresDownpayment ? "#FFFBEB" : "#ECFDF5",
-                  borderColor: requiresDownpayment ? "#FDE68A" : "#A7F3D0",
-                  color: requiresDownpayment ? "#78350F" : "#065F46",
-                }}>
-                  <strong>{requiresDownpayment ? "Downpayment Required" : "No Downpayment Required"}</strong>
-                  <div style={styles.policyText}>{downpaymentInfo.reason}</div>
-                </div>
-              )}
-
-              {reservationType === "Catering" && (
-                <div style={styles.formRow}>
-                  <div style={styles.fieldGroup}>
-                    <label style={styles.label}>Event Type</label>
-                    <input style={styles.input} type="text" placeholder="e.g. Birthday, Wedding"
-                      value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} />
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label style={styles.label}>Venue / Address</label>
-                    <input style={styles.input} type="text" placeholder="Delivery location"
-                      value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} />
-                  </div>
-                </div>
-              )}
-
-              {reservationType === "Catering" && form.guests >= 1 && (
+              {/* 👇 NEW SMART RECOMMENDATIONS FOR PAX */}
+              {form.guests >= 1 && menuItems.length > 0 && (
                 <div style={styles.suggestionBox}>
                   <div style={styles.suggestionHeader}>
                     <Icon.Sparkle size={16} />
-                    <strong>Recommended for {form.guests} pax</strong>
+                    <strong>Recommended bundles for {form.guests} pax</strong>
                   </div>
                   <div style={styles.suggestionList}>
                     {getRecommendedBundles(menuItems, form.guests).map(({ item, range, distance }) => (
@@ -792,15 +731,25 @@ export default function CustomerReservation() {
                         </div>
                       </div>
                     ))}
-                    {getRecommendedBundles(menuItems, form.guests).length === 0 && (
-                      <div style={styles.suggestionEmpty}>
-                        No bundle recommendations for this party size — you can still browse the full menu next.
-                      </div>
-                    )}
                   </div>
                   <p style={styles.suggestionHint}>
-                    You can still choose any bundle from the full menu on the next step.
+                    You can add these or any other dishes from the full menu on the next step.
                   </p>
+                </div>
+              )}
+
+              {reservationType === "Catering" && (
+                <div style={styles.formRow}>
+                  <div style={styles.fieldGroup}>
+                    <label style={styles.label}>Event Type</label>
+                    <input style={styles.input} type="text" placeholder="e.g. Birthday, Wedding"
+                      value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} />
+                  </div>
+                  <div style={styles.fieldGroup}>
+                    <label style={styles.label}>Venue / Address</label>
+                    <input style={styles.input} type="text" placeholder="Delivery location"
+                      value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} />
+                  </div>
                 </div>
               )}
 
@@ -895,6 +844,7 @@ export default function CustomerReservation() {
                             </div>
                           </div>
 
+                          {/* 👇 BLACK/DARK CARD DETAILS */}
                           <div style={styles.menuDetails}>
                             <div style={styles.menuHeader}>
                               <div style={styles.menuName}>
@@ -1545,31 +1495,39 @@ const styles = {
     display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
     gap: 20, maxHeight: 720, overflowY: "auto", paddingRight: 6,
   },
+  // 👇 NEW DARK MENU CARD STYLES
   menuCard: {
     display: "flex", flexDirection: "column",
-    background: "#FFFFFF", border: "1px solid #E7E5E4",
+    background: "#1C1917", border: "1px solid #292524",
     borderRadius: 16, overflow: "hidden",
     transition: "box-shadow 0.2s, transform 0.2s, border-color 0.2s",
   },
   menuPhotoWrap: {
-    position: "relative", width: "100%", aspectRatio: "4 / 3",
-    background: "#0C0A09", cursor: "zoom-in", overflow: "hidden",
-    display: "flex", alignItems: "center", justifyContent: "center",
+    position: "relative", 
+    width: "100%", 
+    aspectRatio: "4 / 3",
+    background: "#0C0A09", 
+    cursor: "zoom-in", 
+    overflow: "hidden",
+    // Removed flex alignment so the image fills the box
   },
   menuPhoto: {
-    maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto",
-    objectFit: "contain", display: "block", transition: "transform 0.4s ease",
+    width: "100%", 
+    height: "100%", 
+    objectFit: "cover", // 👈 Changed from "contain" to "cover"
+    display: "block", 
+    transition: "transform 0.4s ease",
   },
   menuPhotoEmpty: {
     display: "flex", alignItems: "center", justifyContent: "center",
     width: "100%", height: "100%",
-    fontSize: 12, color: "#A8A29E", fontWeight: 700,
-    textTransform: "uppercase", letterSpacing: "0.8px", background: "#F5F5F4",
+    fontSize: 12, color: "#78716C", fontWeight: 700,
+    textTransform: "uppercase", letterSpacing: "0.8px", background: "#292524",
   },
   menuPhotoHover: {
     position: "absolute", bottom: 12, right: 12,
     display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-    background: "rgba(28,25,23,0.85)", color: "#FFFFFF",
+    background: "rgba(255,255,255,0.15)", color: "#FFFFFF",
     fontWeight: 700, fontSize: 12, padding: "8px 12px",
     borderRadius: 10, opacity: 0, transition: "opacity 0.2s",
     letterSpacing: "0.3px", pointerEvents: "none",
@@ -1583,12 +1541,12 @@ const styles = {
     alignItems: "flex-start", gap: 12,
   },
   menuName: {
-    fontSize: 16, fontWeight: 700, color: "#1C1917",
+    fontSize: 16, fontWeight: 700, color: "#FFFFFF",
     lineHeight: 1.35, flex: 1,
     display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
   },
   bundleTag: {
-    fontSize: 10, background: "#1C1917", color: "#FDE68A",
+    fontSize: 10, background: "#FFFFFF", color: "#1C1917",
     padding: "3px 8px", borderRadius: 6, fontWeight: 800,
     letterSpacing: "0.5px", textTransform: "uppercase",
   },
@@ -1601,15 +1559,15 @@ const styles = {
   },
   paxChip: {
     display: "inline-flex", alignItems: "center", gap: 4,
-    fontSize: 11, color: "#0369A1", fontWeight: 700,
-    background: "#F0F9FF",
+    fontSize: 11, color: "#7DD3FC", fontWeight: 700,
+    background: "rgba(125, 211, 252, 0.1)",
     padding: "4px 10px", borderRadius: 6,
   },
   menuPrice: {
-    fontSize: 17, fontWeight: 800, color: "#C8832A", whiteSpace: "nowrap",
+    fontSize: 17, fontWeight: 800, color: "#FDE68A", whiteSpace: "nowrap",
   },
   menuDesc: {
-    fontSize: 13, color: "#57534E", lineHeight: 1.55,
+    fontSize: 13, color: "#A8A29E", lineHeight: 1.55,
     display: "-webkit-box", WebkitLineClamp: 3,
     WebkitBoxOrient: "vertical", overflow: "hidden",
   },
@@ -1618,38 +1576,38 @@ const styles = {
     flexWrap: "wrap", marginTop: 2,
   },
   menuCategory: {
-    fontSize: 11, color: "#78716C", fontWeight: 700,
-    background: "#F5F5F4", padding: "4px 10px", borderRadius: 6,
+    fontSize: 11, color: "#A8A29E", fontWeight: 700,
+    background: "#292524", padding: "4px 10px", borderRadius: 6,
     textTransform: "uppercase", letterSpacing: "0.5px",
   },
   menuCook: {
     display: "inline-flex", alignItems: "center", gap: 4,
-    fontSize: 12, color: "#78716C", fontWeight: 600,
+    fontSize: 12, color: "#A8A29E", fontWeight: 600,
   },
   menuActions: {
     marginTop: "auto", paddingTop: 6,
     display: "flex", justifyContent: "flex-end",
   },
   addBtn: {
-    padding: "11px 22px", background: "#1C1917",
-    border: "none", borderRadius: 10, color: "#FFFFFF",
-    fontSize: 13, fontWeight: 700, cursor: "pointer",
+    padding: "11px 22px", background: "#FFFFFF",
+    border: "none", borderRadius: 10, color: "#1C1917",
+    fontSize: 13, fontWeight: 800, cursor: "pointer",
     fontFamily: "inherit", letterSpacing: "0.2px",
   },
   qtyControl: {
     display: "flex", alignItems: "center", gap: 12,
-    background: "#FFFFFF", border: "1.5px solid #1C1917",
+    background: "#292524", border: "1.5px solid #44403C",
     borderRadius: 10, padding: "5px 12px",
   },
   qtyBtn: {
-    width: 30, height: 30, background: "#FAFAF9",
-    border: "1px solid #E7E5E4", borderRadius: 8,
-    fontSize: 15, cursor: "pointer", color: "#1C1917",
+    width: 30, height: 30, background: "#1C1917",
+    border: "1px solid #44403C", borderRadius: 8,
+    fontSize: 15, cursor: "pointer", color: "#FFFFFF",
     fontWeight: 700, fontFamily: "inherit",
   },
   qtyValue: {
     fontSize: 15, fontWeight: 800,
-    minWidth: 22, textAlign: "center", color: "#1C1917",
+    minWidth: 22, textAlign: "center", color: "#FFFFFF",
   },
   cartBar: {
     display: "flex", justifyContent: "space-between", alignItems: "center",

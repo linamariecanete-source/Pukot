@@ -11,7 +11,7 @@ export default function KitchenLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [station, setStation] = useState("Food"); // 👈 Default station
+  const [station, setStation] = useState("Food");
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +24,9 @@ export default function KitchenLogin() {
     setSuccess("");
 
     const cleanUsername = username.trim().toLowerCase();
-    const hiddenEmail = `${cleanUsername}@pukot.kitchen`;
+    
+    // 👇 FIXED: Changed the domain from .kitchen to .com so Supabase accepts it
+    const hiddenEmail = `${cleanUsername}@pukot.com`; 
 
     // ═══════════════════════════════════════════════════════════════
     // SIGNUP FLOW
@@ -57,12 +59,14 @@ export default function KitchenLogin() {
             email: hiddenEmail,
             full_name: fullName.trim() || cleanUsername,
             role: "staff",
-            station: station, // 👈 Save the station here!
+            station: station, 
           },
         ]);
 
-        if (insertError) setError("Account created but profile failed.");
-        else {
+        if (insertError) {
+          console.error(insertError);
+          setError("Account created but profile failed. Contact Admin.");
+        } else {
           setSuccess("Staff account created! You can now log in.");
           setIsSignup(false);
           setPassword("");
@@ -105,15 +109,15 @@ export default function KitchenLogin() {
       return;
     }
 
-    // 👇 Save station to localStorage
+    // Save station to localStorage
     localStorage.setItem("kitchen", JSON.stringify({
       id: authData.user.id,
       username: cleanUsername,
       role: profile.role,
-      station: profile.station || "Food", // 👈 Saved!
+      station: profile.station || "Food", 
     }));
     
-    // 👇 Redirect based on station
+    // Redirect based on station
     if (profile.station === "Dessert") {
       navigate("/dessert/dashboard");
     } else {
@@ -178,7 +182,7 @@ export default function KitchenLogin() {
   );
 }
 
-// ... Keep your existing styles object here exactly as it was ...
+// ... Keep your existing styles object here ...
 const styles = {
   page: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#FAFAF9", fontFamily: "'Inter', sans-serif", padding: 20 },
   card: { background: "#FFFFFF", border: "1px solid #E7E5E4", borderRadius: 24, padding: "48px 40px", width: "100%", maxWidth: 420, boxShadow: "0 10px 40px rgba(10, 61, 71, 0.05)" },
