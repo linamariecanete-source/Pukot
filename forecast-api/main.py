@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
@@ -39,6 +40,7 @@ def get_forecast():
         df = pd.DataFrame(data)
         df['created_at'] = pd.to_datetime(df['created_at'])
         df.set_index('created_at', inplace=True)
+        
         # Group by day to get daily revenue
         daily_sales = df['total'].resample('D').sum().fillna(0) 
 
@@ -54,12 +56,12 @@ def get_forecast():
         forecast = results.get_forecast(steps=7)
         forecast_df = forecast.summary_frame()
 
-        # 5. Format for React
+        # 5. Format for React & Force UTF-8 casting
         output = {
-            "dates": forecast_df.index.strftime('%Y-%m-%d').tolist(),
-            "predicted_revenue": forecast_df['mean'].round(2).tolist(),
-            "lower_bound": forecast_df['mean_ci_lower'].round(2).tolist(),
-            "upper_bound": forecast_df['mean_ci_upper'].round(2).tolist()
+            "dates": [str(date) for date in forecast_df.index.strftime('%Y-%m-%d').tolist()],
+            "predicted_revenue": [float(x) for x in forecast_df['mean'].round(2).tolist()],
+            "lower_bound": [float(x) for x in forecast_df['mean_ci_lower'].round(2).tolist()],
+            "upper_bound": [float(x) for x in forecast_df['mean_ci_upper'].round(2).tolist()]
         }
         
         return output
