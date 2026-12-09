@@ -31,7 +31,6 @@ def get_forecast():
         url = f"{SUPABASE_URL}/rest/v1/orders?select=created_at,total"
         headers = {
             "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}",
             "Content-Type": "application/json; charset=utf-8",
             "Accept": "application/json; charset=utf-8"
         }
