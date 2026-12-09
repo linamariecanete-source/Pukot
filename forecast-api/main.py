@@ -2,8 +2,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 import statsmodels.api as sm
+import os
 from datetime import datetime, timedelta
-import supabase # Using the supabase python client
+from supabase import create_client, Client
 
 app = FastAPI()
 
@@ -15,16 +16,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize Supabase (Use your service role key to bypass RLS)
-SUPABASE_URL = "your-supabase-url"
-SUPABASE_KEY = "your-supabase-service-role-key"
-supabase_client = supabase.create_client(SUPABASE_URL, SUPABASE_KEY)
+# 👇 SECURELY PULLING FROM ENVIRONMENT VARIABLES (Render)
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise ValueError("Missing SUPABASE_URL or SUPABASE_KEY environment variables")
+
+supabase_client: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 @app.get("/api/forecast")
 def get_forecast():
     try:
         # 1. Fetch the last 3 years of real sales data from Supabase
-        # (You should have a 'daily_sales' table or aggregate from 'orders')
         response = supabase_client.table('orders').select('created_at, total').execute()
         data = response.data
         
