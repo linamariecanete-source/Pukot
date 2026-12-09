@@ -42,6 +42,7 @@ import AdminWalkIn from "./admin/AdminWalkIn";
 /* ===== KITCHEN PAGES ===== */
 import KitchenLogin from "./kitchen/KitchenLogin";
 import KitchenDashboard from "./kitchen/KitchenDashboard";
+import DessertDashboard from "./kitchen/DessertDashboard"; // 👈 NEW IMPORT
 
 /* ===== AUTH HELPERS ===== */
 function getCustomer() {
@@ -125,7 +126,13 @@ function SmartRedirect() {
 
   // Priority: Admin -> Kitchen -> Customer -> Login
   if (admin?.role === "admin" && admin.email && isAdminAuth) return <Navigate to="/admin/dashboard" replace />;
-  if (kitchen?.id) return <Navigate to="/kitchen/dashboard" replace />;
+  
+  // 👇 Route Kitchen staff to their correct dashboard based on station
+  if (kitchen?.id) {
+    if (kitchen.station === "Dessert") return <Navigate to="/dessert/dashboard" replace />;
+    return <Navigate to="/kitchen/dashboard" replace />;
+  }
+  
   if (customer?.id && customer.email) return <Navigate to="/customer/dashboard" replace />;
   return <Navigate to="/login" replace />;
 }
@@ -135,7 +142,7 @@ function Layout() {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith("/admin");
   const isCustomer = location.pathname.startsWith("/customer");
-  const isKitchen = location.pathname.startsWith("/kitchen");
+  const isKitchen = location.pathname.startsWith("/kitchen") || location.pathname.startsWith("/dessert"); // 👈 Added /dessert
 
   // Clean up invalid sessions on app load
   useEffect(() => {
@@ -201,12 +208,23 @@ function Layout() {
         </Route>
 
         {/* ===== KITCHEN ROUTES ===== */}
+        <Route path="/kitchen" element={<Navigate to="/kitchen/login" replace />} />
         <Route path="/kitchen/login" element={<KitchenLogin />} />
         <Route 
           path="/kitchen/dashboard" 
           element={
             <RequireKitchen>
               <KitchenDashboard />
+            </RequireKitchen>
+          } 
+        />
+        
+        {/* 👇 NEW DESSERT ROUTE */}
+        <Route 
+          path="/dessert/dashboard" 
+          element={
+            <RequireKitchen>
+              <DessertDashboard />
             </RequireKitchen>
           } 
         />
