@@ -1,227 +1,128 @@
 // src/admin/ForecastAdmin.js
+import { useState, useEffect } from "react";
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area 
+} from "recharts";
 
-import { useEffect, useState } from "react";
-import fallbackForecast from "../forecasting/forecast.json";
-
-const API = "http://127.0.0.1:5000";
-
-// ─────────────────────────────────────────────
-// Fetch forecast from Flask, fallback to static JSON
-// ─────────────────────────────────────────────
-async function getForecast() {
-  try {
-    const res = await fetch(`${API}/forecast`);
-    if (!res.ok) throw new Error("Failed to fetch forecast");
-    return res.json();
-  } catch (err) {
-    console.warn("Forecast API unavailable, using local fallback data:", err);
-
-    const forecast = {};
-    const now = new Date();
-    const startTime = new Date(now);
-    startTime.setHours(now.getHours() + 1, 0, 0, 0); // Start from next hour
-
-    fallbackForecast.forEach((item, index) => {
-      const forecastTime = new Date(startTime.getTime() + (index * 60 * 60 * 1000)); // Add hours
-      forecast[forecastTime.toISOString()] = Number(item.predicted_reservations);
-    });
-
-    const values = Object.values(forecast);
-    const peakValue = Math.max(...values, 0);
-    const peakIndex = values.indexOf(peakValue);
-    const peakHour = Object.keys(forecast)[peakIndex] || new Date().toISOString();
-
-    return {
-      forecast,
-      peak_hour: peakHour,
-      expected_reservations: peakValue,
-      staffing_plan: recommend_staff(forecast),
-    };
-  }
-}
-
-// ─────────────────────────────────────────────
-// Staffing recommendation function
-// ─────────────────────────────────────────────
-function recommend_staff(forecast) {
-  const staff_plan = [];
-
-  for (const [time, value] of Object.entries(forecast)) {
-    let staff = 1;
-    if (value <= 2) {
-      staff = 1;
-    } else if (value <= 5) {
-      staff = 2;
-    } else {
-      staff = 4;
-    }
-
-    staff_plan.push({
-      time: time,
-      expected_reservations: Number(value),
-      recommended_staff: staff
-    });
-  }
-
-  return staff_plan;
-}
-
-// ─────────────────────────────────────────────
-// Mini Chart (SVG)
-// ─────────────────────────────────────────────
-function MiniChart({ forecast = [], width = 600, height = 200 }) {
-  if (!forecast.length) return null;
-
-  const max = Math.max(...forecast, 1);
-  const min = Math.min(...forecast, 0);
-  const range = max - min || 1;
-
-  const pad = 40;
-  const w = width - pad * 2;
-  const h = height - pad * 2;
-
-  const px = (i) => pad + (i / (forecast.length - 1)) * w;
-  const py = (v) => pad + h - ((v - min) / range) * h;
-
-  const points = forecast.map((v, i) => `${px(i)},${py(v)}`).join(" ");
-
-  return (
-    <svg width="100%" height={height}>
-      <polyline
-        points={points}
-        fill="none"
-        stroke="#00BCD4"
-        strokeWidth="3"
-      />
-      {forecast.map((v, i) => (
-        <circle key={i} cx={px(i)} cy={py(v)} r="4" fill="#00BCD4" />
-      ))}
-    </svg>
-  );
-}
-
-// ─────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────
 export default function ForecastAdmin() {
-  const [data, setData] = useState(null);
+  const [forecastData, setForecastData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState("");
+
+  const fetchForecast = async () => {
+    setLoading(true);
+    setError("");
+    
+    try {
+      // 👇 LIVE RENDER API URL
+      const response = await fetch("https://pukot.onrender.com/api/forecast");
+      
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.detail || "Failed to fetch forecast");
+      }
+      
+      const data = await response.json();
+      
+      // Format data for Recharts
+      const chartData = data.dates.map((date, index) => ({
+        date: new Date(date).toLocaleDateString("en-PH", { month: "short", day: "numeric" }),
+        predicted: data.predicted_revenue[index],
+        lower: data.lower_bound[index],
+        upper: data.upper_bound[index],
+      }));
+      
+      setForecastData(chartData);
+      setLastUpdated(new Date().toLocaleTimeString());
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    getForecast()
-      .then((res) => {
-        console.log("DATA FROM API:", res);
-        setData(res);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("FETCH ERROR:", err);
-        setLoading(false);
-      });
+    fetchForecast();
   }, []);
 
-  if (loading) {
-    return <div style={{ padding: 20 }}>Loading forecast...</div>;
-  }
-
-  if (!data || !data.forecast) {
-    return <div style={{ padding: 20 }}>No forecast data available</div>;
-  }
-
-  // ✅ CLEAN DATA FORMAT (24-hour time)
-  const chartData = Object.entries(data.forecast).map(([time, value]) => {
-    const date = new Date(time);
-    const formattedTime = date.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false, // 🔥 FORCE 24-HOUR FORMAT
-    });
-
-    return {
-      label: formattedTime,
-      value,
-    };
-  });
-
-  const forecastValues = chartData.map((d) => d.value);
-  const forecastLabels = chartData.map((d) => d.label);
-
-  const peakHour = new Date(data.peak_hour).toLocaleString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "short",
-  });
-
-  const peakValue = data.expected_reservations;
-
-  // ── Staffing Logic ──
-  let staffingMessage = "Normal staffing";
-
-  if (peakValue >= 3) {
-    staffingMessage = "High demand — add more staff";
-  } else if (peakValue === 2) {
-    staffingMessage = "Moderate demand — prepare staff";
-  } else {
-    staffingMessage = "Low demand — minimal staff needed";
-  }
+  // Custom tooltip to format currency properly
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div style={{ background: "#1C1917", border: "1px solid #44403C", padding: "12px 16px", borderRadius: 8 }}>
+          <p style={{ margin: "0 0 8px", color: "#FFFFFF", fontWeight: 700 }}>{label}</p>
+          <p style={{ margin: 0, color: "#FDE68A", fontSize: 13, fontWeight: 600 }}>
+            Expected: ₱{payload[0].value.toLocaleString()}
+          </p>
+          <p style={{ margin: "4px 0 0", color: "#A8A29E", fontSize: 12 }}>
+            Range: ₱{payload[0].payload.lower.toLocaleString()} - ₱{payload[0].payload.upper.toLocaleString()}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
-    <div style={{ padding: 30, fontFamily: "Arial" }}>
+    <div style={{ padding: "40px 48px", maxWidth: 1200, margin: "0 auto", minHeight: "100vh", background: "#FAFAF9", fontFamily: "'Inter', sans-serif" }}>
       
-      <h1>📈 Forecast Dashboard</h1>
-
-      {/* Peak Info */}
-      <div style={{
-        background: "#111",
-        color: "#fff",
-        padding: 20,
-        borderRadius: 10,
-        marginBottom: 20
-      }}>
-        <h2>🔮 Peak Hour</h2>
-        <p><strong>Time:</strong> {peakHour}</p>
-        <p><strong>Expected Reservations:</strong> {peakValue}</p>
+      {/* Header */}
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 800, color: "#1C1917", margin: "0 0 8px", letterSpacing: "-0.7px" }}>
+          Peak Hour & Revenue Forecast
+        </h1>
+        <p style={{ color: "#78716C", margin: 0, fontSize: 14 }}>
+          AI-powered 7-day forecast using SARIMAX (Python Backend)
+        </p>
       </div>
 
-      {/* Chart */}
-      <div style={{
-        background: "#111",
-        color: "#fff",
-        padding: 20,
-        borderRadius: 10,
-        marginBottom: 20
-      }}>
-        <h2>📊 Next 24 Hours Forecast</h2>
-
-        <MiniChart forecast={forecastValues} />
-
-        {/* ✅ CLEAN TIME LABELS */}
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          fontSize: 10,
-          marginTop: 10,
-          color: "#aaa",
-          overflowX: "auto"
-        }}>
-          {forecastLabels.map((label, i) => (
-            <div key={i}>{label}</div>
-          ))}
-        </div>
+      {/* Chart Card */}
+      <div style={{ background: "#FFFFFF", border: "1px solid #E7E5E4", borderRadius: 16, padding: 24, boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
+        
+        {loading ? (
+          <div style={{ height: 400, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
+            <div style={{ width: 40, height: 40, border: "4px solid #F5F5F4", borderTopColor: "#1C1917", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+            <p style={{ color: "#78716C", fontWeight: 600, margin: 0 }}>Waking up AI server... (Free tier takes ~30s)</p>
+            <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+          </div>
+        ) : error ? (
+          <div style={{ height: 400, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16 }}>
+            <p style={{ color: "#DC2626", fontWeight: 700, fontSize: 15, margin: 0 }}>{error}</p>
+            <button onClick={fetchForecast} style={{ background: "#1C1917", color: "#FFFFFF", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, cursor: "pointer" }}>
+              Try Again
+            </button>
+          </div>
+        ) : (
+          <div style={{ height: 400 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={forecastData} margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F5F5F4" />
+                <XAxis dataKey="date" stroke="#A8A29E" tick={{ fill: "#78716C", fontSize: 12, fontWeight: 600 }} />
+                <YAxis stroke="#A8A29E" tick={{ fill: "#78716C", fontSize: 12, fontWeight: 600 }} tickFormatter={(val) => `₱${val >= 1000 ? (val/1000).toFixed(0) + 'k' : val}`} />
+                <Tooltip content={<CustomTooltip />} />
+                <Legend wrapperStyle={{ fontSize: 13, fontWeight: 600, paddingTop: 16 }} />
+                <Line type="monotone" dataKey="predicted" stroke="#C8832A" strokeWidth={3} name="Expected Revenue" dot={{ r: 5, fill: "#C8832A" }} activeDot={{ r: 7 }} />
+                <Line type="monotone" dataKey="lower" stroke="#A8A29E" strokeDasharray="5 5" strokeWidth={1.5} name="Lower Confidence" dot={false} />
+                <Line type="monotone" dataKey="upper" stroke="#A8A29E" strokeDasharray="5 5" strokeWidth={1.5} name="Upper Confidence" dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        
+        {/* Footer */}
+        {!loading && !error && (
+          <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid #F5F5F4", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <p style={{ margin: 0, fontSize: 12, color: "#A8A29E", fontWeight: 600 }}>
+              Last updated: {lastUpdated}
+            </p>
+            <button onClick={fetchForecast} style={{ background: "#FAFAF9", border: "1px solid #E7E5E4", color: "#44403C", borderRadius: 8, padding: "8px 16px", fontWeight: 700, cursor: "pointer", fontSize: 12 }}>
+              Refresh Forecast
+            </button>
+          </div>
+        )}
       </div>
-
-      {/* Staffing */}
-      <div style={{
-        background: "#111",
-        color: "#fff",
-        padding: 20,
-        borderRadius: 10
-      }}>
-        <h2>👨‍🍳 Staffing Recommendation</h2>
-        <p>{staffingMessage}</p>
-      </div>
-
     </div>
   );
 }
