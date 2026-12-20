@@ -169,16 +169,6 @@ export default function AdminSidebar() {
 
       <aside className={`admin-sidebar ${isMobileOpen ? "open" : ""}`} style={S.sidebar}>
         
-        {/* Mobile Close Button */}
-        <div style={{ display: "flex", justifyContent: "flex-end", padding: "16px 16px 0" }}>
-          <button 
-            onClick={closeMobileMenu}
-            style={{ background: "none", border: "none", color: "#A8A29E", cursor: "pointer" }}
-          >
-            <Icon.Close size={24} />
-          </button>
-        </div>
-
         {/* Brand */}
         <div style={S.brand}>
           <div style={S.logoWrap}>
@@ -281,6 +271,7 @@ const S = {
     borderRight: "1px solid #1C1917",
     fontFamily: "'Inter', sans-serif",
     overflowY: "auto", // Allows the menu itself to scroll if screen is too small
+    paddingTop: 24, // 👈 Added this space at the top
   },
   brand: {
     display: "flex", alignItems: "center", gap: 12,

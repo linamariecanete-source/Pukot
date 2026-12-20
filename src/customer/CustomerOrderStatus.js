@@ -161,7 +161,6 @@ function OrderTimer({ readyAt, stationStatus, station }) {
   const [isDone, setIsDone] = useState(false);
 
   useEffect(() => {
-    // If the kitchen already marked it done, stop the timer immediately
     if (stationStatus === "Ready") {
       setIsDone(true);
       setTimeLeft("Ready!");
@@ -214,13 +213,11 @@ function OrderCard({ order, onRefresh }) {
   const cart = Array.isArray(order.cart) ? order.cart : [];
   const isCancelled = order.status === "Cancelled";
   
-  // Check if this order actually has food/dessert items
   const hasFood = cart.some(item => (item.kitchen_station || "Food") === "Food");
   const hasDessert = cart.some(item => item.kitchen_station === "Dessert");
 
   return (
     <div style={{ ...styles.card, ...(isCancelled ? styles.cardCancelled : {}) }}>
-      {/* Top bar */}
       <div style={styles.cardTop}>
         <div style={styles.cardRefWrap}>
           <div style={styles.cardRef}>
@@ -245,32 +242,21 @@ function OrderCard({ order, onRefresh }) {
         </button>
       </div>
 
-      {/* Stepper */}
       <div style={styles.stepperWrap}>
         <StatusStepper status={order.status} type={order.reservation_type} />
       </div>
 
-      {/* Dual Kitchen Timers */}
       {(order.status === "Confirmed" || order.status === "Cooking" || order.status === "Preparing") && (
         <div style={{ padding: "0 24px", display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
           {hasFood && (
-            <OrderTimer 
-              readyAt={order.estimated_ready_at} 
-              stationStatus={order.food_status} 
-              station="Food" 
-            />
+            <OrderTimer readyAt={order.estimated_ready_at} stationStatus={order.food_status} station="Food" />
           )}
           {hasDessert && (
-            <OrderTimer 
-              readyAt={order.estimated_ready_at} 
-              stationStatus={order.dessert_status} 
-              station="Dessert" 
-            />
+            <OrderTimer readyAt={order.estimated_ready_at} stationStatus={order.dessert_status} station="Dessert" />
           )}
         </div>
       )}
 
-      {/* Details grid */}
       <div style={styles.detailsGrid}>
         <div style={styles.detailItem}>
           <div style={styles.detailIcon}><Icon.Calendar size={14} /></div>
@@ -304,7 +290,6 @@ function OrderCard({ order, onRefresh }) {
         )}
       </div>
 
-      {/* Items (Now with Station Badges) */}
       {cart.length > 0 && (
         <div style={styles.itemsSection}>
           <div style={styles.itemsLabel}>Your Order</div>
@@ -326,7 +311,6 @@ function OrderCard({ order, onRefresh }) {
         </div>
       )}
 
-      {/* Footer with payment + notes */}
       <div style={styles.cardFooter}>
         <div style={styles.footerPayment}>
           <div style={styles.footerLabel}>Payment</div>
@@ -353,7 +337,6 @@ export default function CustomerOrderStatus() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("Active");
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -365,10 +348,12 @@ export default function CustomerOrderStatus() {
       return;
     }
 
+    // 👇 ONLY fetch ACTIVE orders (Pending, Confirmed, Cooking, Ready, Preparing, Delivered)
     const { data, error } = await supabase
       .from("orders")
       .select("*")
       .eq("user_id", authUser.id)
+      .in("status", ["Pending", "Confirmed", "Cooking", "Ready", "Preparing", "Delivered"])
       .order("created_at", { ascending: false });
 
     if (!error) setOrders(data || []);
@@ -399,23 +384,12 @@ export default function CustomerOrderStatus() {
     };
   }, [fetchOrders]);
 
-  const activeStatuses = ["Pending", "Confirmed", "Cooking", "Ready", "Preparing", "Delivered"];
-  const doneStatuses = ["Served", "Completed", "Cancelled"];
-
-  const filteredOrders = orders.filter(o => {
-    if (tab === "Active") return activeStatuses.includes(o.status);
-    if (tab === "Past") return doneStatuses.includes(o.status);
-    return true;
-  });
-
-  const activeCount = orders.filter(o => activeStatuses.includes(o.status)).length;
-
   return (
     <div style={styles.page}>
       <div style={styles.header}>
         <div>
           <div style={styles.eyebrow}>My Orders</div>
-          <h1 style={styles.title}>Order Status</h1>
+          <h1 style={styles.title}>Active Orders</h1>
           <p style={styles.subtitle}>Track your food and dessert preparation in real time.</p>
         </div>
 
@@ -429,41 +403,20 @@ export default function CustomerOrderStatus() {
         </div>
       </div>
 
-      <div style={styles.tabRow}>
-        {[
-          { id: "Active", label: "Active", count: activeCount },
-          { id: "Past", label: "Past", count: orders.length - activeCount },
-          { id: "All", label: "All", count: orders.length },
-        ].map(t => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            style={{ ...styles.tab, ...(tab === t.id ? styles.tabActive : {}) }}
-          >
-            {t.label}
-            <span style={{ ...styles.tabCount, ...(tab === t.id ? styles.tabCountActive : {}) }}>
-              {t.count}
-            </span>
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <div style={styles.stateBox}><div style={styles.stateText}>Loading your orders...</div></div>
-      ) : filteredOrders.length === 0 ? (
+      ) : orders.length === 0 ? (
         <div style={styles.emptyBox}>
           <div style={styles.emptyIconWrap}><Icon.Utensils size={32} /></div>
-          <div style={styles.emptyTitle}>
-            {tab === "Active" ? "No active orders" : tab === "Past" ? "No past orders" : "No orders yet"}
-          </div>
-          <div style={styles.emptySub}>Book a table or catering event to get started.</div>
+          <div style={styles.emptyTitle}>No active orders</div>
+          <div style={styles.emptySub}>Your upcoming and in-progress bookings will appear here. Check your History for past orders.</div>
           <button style={styles.emptyBtn} onClick={() => navigate("/customer")}>
             Make a Reservation <Icon.ArrowRight size={14} />
           </button>
         </div>
       ) : (
         <div style={styles.list}>
-          {filteredOrders.map(o => (
+          {orders.map(o => (
             <OrderCard key={o.id} order={o} onRefresh={fetchOrders} />
           ))}
         </div>
@@ -479,11 +432,7 @@ const stepper = {
   wrap: { display: "flex", alignItems: "flex-start", gap: 0, overflowX: "auto", paddingBottom: 4 },
   stepWrap: { display: "flex", alignItems: "center", flex: 1, minWidth: 0 },
   stepInner: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8, flexShrink: 0, minWidth: 70 },
-  circle: {
-    width: 34, height: 34, borderRadius: "50%", background: "#FFFFFF",
-    border: "2px solid #E7E5E4", display: "flex", alignItems: "center", justifyContent: "center",
-    fontSize: 12, fontWeight: 800, color: "#A8A29E", transition: "all 0.2s",
-  },
+  circle: { width: 34, height: 34, borderRadius: "50%", background: "#FFFFFF", border: "2px solid #E7E5E4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, color: "#A8A29E", transition: "all 0.2s" },
   circleDone: { background: "#059669", borderColor: "#059669", color: "#FFFFFF" },
   circleCurrent: { background: "#1C1917", borderColor: "#1C1917", color: "#FFFFFF", boxShadow: "0 0 0 5px rgba(28,25,23,0.1)" },
   labelWrap: { textAlign: "center", padding: "0 4px" },
@@ -507,11 +456,6 @@ const styles = {
   headerActions: { display: "flex", gap: 10, flexWrap: "wrap" },
   ghostBtn: { display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 16px", background: "#FFFFFF", border: "1px solid #D6D3D1", borderRadius: 10, color: "#44403C", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
   primaryBtn: { display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 16px", background: "#1C1917", border: "none", borderRadius: 10, color: "#FFFFFF", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" },
-  tabRow: { display: "flex", gap: 6, maxWidth: 900, margin: "0 auto 20px" },
-  tab: { display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", background: "#FFFFFF", border: "1px solid #E7E5E4", borderRadius: 20, color: "#57534E", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" },
-  tabActive: { background: "#1C1917", borderColor: "#1C1917", color: "#FFFFFF" },
-  tabCount: { fontSize: 11, padding: "1px 8px", background: "rgba(0,0,0,0.08)", borderRadius: 10, fontWeight: 800 },
-  tabCountActive: { background: "rgba(255,255,255,0.15)" },
   stateBox: { display: "flex", justifyContent: "center", padding: "80px 20px", maxWidth: 900, margin: "0 auto" },
   stateText: { fontSize: 14, color: "#78716C", fontWeight: 600 },
   emptyBox: { display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "60px 20px", maxWidth: 900, margin: "0 auto", background: "#FFFFFF", border: "1px solid #E7E5E4", borderRadius: 16 },
