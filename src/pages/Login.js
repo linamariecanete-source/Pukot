@@ -386,6 +386,12 @@ export default function Login() {
           padding-right: 46px; /* Room for the icon */
         }
 
+        /* Hide browser's native password reveal button (Edge / IE) */
+        .login-input::-ms-reveal,
+        .login-input::-ms-clear {
+          display: none;
+        }
+
         .password-toggle {
           position: absolute;
           right: 14px;
@@ -611,7 +617,7 @@ export default function Login() {
               <label className="input-label">Password</label>
               <div className="input-wrap">
                 <input
-                  className={`login-input ${showPassword ? '' : 'has-toggle'}`}
+                  className="login-input has-toggle"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
